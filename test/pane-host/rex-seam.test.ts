@@ -13,10 +13,11 @@ import { withFakeRex, withoutRex } from "../helpers/fake-rex.ts";
 
 const REX_ENV = { REX_SESSION: "sess-1", REX_BLOCK: "block-full-1" };
 
-test("Rex is detected from its block and session, and herdr keeps precedence", () => {
+test("Rex is detected from its block alone, and herdr keeps precedence", () => {
 	assert.equal(detectPaneHost(REX_ENV), "rex");
+	// Current Rex exports only REX_BLOCK; the session is resolved from it.
+	assert.equal(detectPaneHost({ REX_BLOCK: "block-1" }), "rex");
 	assert.equal(detectPaneHost({ REX_SESSION: "sess-1" }), null);
-	assert.equal(detectPaneHost({ REX_BLOCK: "block-1" }), null);
 	assert.equal(
 		detectPaneHost({
 			...REX_ENV,
@@ -79,6 +80,27 @@ test("an interrupt sends Esc to every live block by full id, pinned to the sessi
 		assert.deepEqual(calls().sort(), [
 			`send-key -s sess-1 -S server-1 -b ${first} esc`,
 			`send-key -s sess-1 -S server-1 -b ${second} esc`,
+		]);
+	});
+});
+
+test("a block context with no session in the environment scopes commands by block", async () => {
+	const env = { REX_BLOCK: "block-full-1", REX_SERVER: "server-1" };
+	const child = "session:sess-1/block:child-full-id";
+	await withFakeRex({ split: JSON.stringify({ block_ids: [child] }) }, async (calls) => {
+		await createPaneHost(env).openChild({
+			cwd: "/tmp/work",
+			targetPaneId: null,
+			direction: "right",
+			scriptPath: "/tmp/wrap.sh",
+			focus: false,
+			label: "worker",
+		});
+		// No -s: Rex resolves the session from REX_BLOCK, and a guessed
+		// session would only narrow that lookup wrongly.
+		assert.deepEqual(calls(), [
+			"split -S server-1 -b block-full-1 --split right --ratio 40 " +
+				"-c /tmp/work --keep-open --label worker --focus=false --json -- bash /tmp/wrap.sh",
 		]);
 	});
 });

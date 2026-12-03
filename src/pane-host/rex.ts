@@ -36,7 +36,7 @@ export function createRexCapability(env: NodeJS.ProcessEnv = process.env): Capab
 	async function probe(options: ProbeOptions = {}): Promise<Readiness> {
 		if (!isInsideRex(env)) {
 			return {
-				problem: "Rex block and session context is missing — start pi inside a Rex block.",
+				problem: "Rex block context is missing — start pi inside a Rex block.",
 				fix: null,
 			};
 		}
@@ -138,17 +138,18 @@ function rexWindow(view: Record<string, unknown>, paneId: string): RexView | nul
 
 /**
  * Read the session view. `session inspect` takes the session as a positional
- * argument, so only the server is pinned here; the session is already in the
- * command itself.
+ * argument, so only the server is pinned here. A block id names the session that
+ * holds it, which is all Rex needs when `REX_SESSION` is not exported.
  */
 async function readRexSession(env: NodeJS.ProcessEnv): Promise<Record<string, unknown> | null> {
-	const { session, server } = rexContext(env);
-	if (!session) return null;
+	const { session, block, server } = rexContext(env);
+	const target = session ?? block;
+	if (!target) return null;
 	const args = [
 		"session",
 		"inspect",
 		...(server ? ["-S", server] : []),
-		session,
+		target,
 		"--json",
 	];
 	try {
@@ -282,17 +283,20 @@ async function rexResizeChild(env: NodeJS.ProcessEnv, op: ResizeOp): Promise<boo
 	const target = ratio + (growsBefore ? op.amount : -op.amount);
 	if (!Number.isFinite(target) || target <= 0 || target >= 1) return false;
 
+	// The resize API takes a real session id, which the inspected view reports;
+	// the environment may only carry `REX_BLOCK`.
 	const { session, server } = rexContext(env);
-	if (!session) return false;
+	const sessionId = typeof view.session_id === "string" ? view.session_id : session;
+	if (!sessionId) return false;
 	return runRexQuiet([
 		"api",
 		"call",
 		"-s",
-		session,
+		sessionId,
 		...(server ? ["-S", server] : []),
 		"session.resize_pane",
 		JSON.stringify({
-			session_id: session,
+			session_id: sessionId,
 			direction: axis,
 			before_block_id: beforeId,
 			after_block_id: afterId,

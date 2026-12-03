@@ -1,10 +1,12 @@
 /**
  * The Rex CLI, as this extension uses it.
  *
- * Every call is a subprocess of `rex`. The block and session come from the
- * environment of the orchestrator block; an optional server pins commands that
- * could otherwise follow the app's current focus. No plugin is involved and no
- * version is required: if the CLI answers, Rex can open blocks.
+ * Every call is a subprocess of `rex`. The block comes from the environment of
+ * the orchestrator block, as does the server that pins commands which could
+ * otherwise follow the app's current focus. `REX_SESSION` is optional: current
+ * Rex exports only `REX_BLOCK` and resolves the session that holds it, so a
+ * missing session is the normal case, not a broken context. No plugin is
+ * involved and no version is required: if the CLI answers, Rex can open blocks.
  */
 
 import { execFile } from "node:child_process";
@@ -15,9 +17,15 @@ export interface RexContext {
 	server: string | null;
 }
 
-/** True when this pi process is running inside a Rex block. */
+/**
+ * True when this pi process is running inside a Rex block.
+ *
+ * `REX_BLOCK` alone is the signal: Rex sets it in every terminal it opens and
+ * uses it to find the session, so requiring `REX_SESSION` too would report a
+ * current Rex block as a plain terminal.
+ */
 export function isInsideRex(env: NodeJS.ProcessEnv = process.env): boolean {
-	return Boolean(env.REX_BLOCK) && Boolean(env.REX_SESSION);
+	return Boolean(env.REX_BLOCK);
 }
 
 /** The pane-host context captured from this process. */
@@ -29,7 +37,11 @@ export function rexContext(env: NodeJS.ProcessEnv = process.env): RexContext {
 	};
 }
 
-/** Session/server pinning shared by every block-scoped command. */
+/**
+ * Session/server pinning shared by every block-scoped command. A command that
+ * names its block needs no `-s`: Rex resolves the session from `REX_BLOCK`, and
+ * a session the caller guessed would only narrow that lookup wrongly.
+ */
 export function scopeArgs(env: NodeJS.ProcessEnv = process.env): string[] {
 	const { session, server } = rexContext(env);
 	const args: string[] = [];

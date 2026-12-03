@@ -47,8 +47,10 @@ function withEnv(env: Record<string, string | undefined>, run: () => void): void
 
 test("a Rex block registers the subagent tool", () => {
 	const stub = stubApi();
-	withEnv({ REX_SESSION: "sess-1", REX_BLOCK: "block-full-1" }, () => {
+	// A current Rex block exports REX_BLOCK; REX_SESSION is not part of it.
+	withEnv({ REX_BLOCK: "block-full-1", REX_SERVER: "server-1" }, () => {
 		tinysubagent(stub.api as never);
+		assert.equal(supervisor.kind, "rex");
 	});
 	assert.deepEqual(
 		stub.tools.map((tool) => tool.name),
@@ -56,11 +58,11 @@ test("a Rex block registers the subagent tool", () => {
 	);
 });
 
-test("a half-set Rex context counts as a plain terminal", () => {
+test("a Rex session without a block counts as a plain terminal", () => {
 	const stub = stubApi();
 	withEnv({ REX_SESSION: "sess-1" }, () => {
 		tinysubagent(stub.api as never);
-		// Neither host is fully detected, so there is no pane to split — and a plain
+		// Neither host is detected, so there is no pane to split — and a plain
 		// terminal supervises the child as a process instead.
 		assert.equal(supervisor.kind, "plain");
 	});

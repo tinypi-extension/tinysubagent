@@ -341,6 +341,40 @@ test("an appended Rex child rebalances its column through the vertical split rat
 	});
 });
 
+test("a block-only Rex context reads the session the block belongs to", async () => {
+	// Current Rex exports REX_BLOCK but not REX_SESSION, so the block id is the
+	// target for `session inspect` — and the view's session_id is what the
+	// resize API has to be called with.
+	const env = { REX_BLOCK: ORCH, REX_SERVER: "server-1" };
+	const halfView = view(
+		window("window-1", {
+			rect: [0, 0, 1, 1],
+			split: {
+				split_id: "split-1",
+				direction: "horizontal",
+				ratio: 0.5,
+				before: block(ORCH, [0, 0, 0.5, 1]),
+				after: block(FIRST, [0.5, 0, 0.5, 1]),
+			},
+		}),
+	);
+	// The view's own session id differs from any block id, so an implementation
+	// that reused REX_BLOCK for `-s` would be caught here.
+	const identified = JSON.stringify({ ...JSON.parse(halfView), session_id: "session:sess-1" });
+	await withFakeRex({ session: identified, api: '{"revision":1}' }, async (calls) => {
+		const resized = await createPaneHost(env).resizeChild({
+			paneId: FIRST,
+			direction: "right",
+			amount: 0.1,
+		});
+		assert.equal(resized, true);
+		assert.deepEqual(calls(), [
+			`session inspect -S server-1 ${ORCH} --json`,
+			`api call -s session:sess-1 -S server-1 session.resize_pane {"session_id":"session:sess-1","direction":"horizontal","before_block_id":"${ORCH}","after_block_id":"${FIRST}","ratio":0.6}`,
+		]);
+	});
+});
+
 test("a Rex birth divider moves with a ratio resize between the two full block ids", async () => {
 	const halfView = view(
 		window("window-1", {

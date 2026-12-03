@@ -25,7 +25,7 @@ and [why plain-terminal children cannot be steered](docs/adr/0005-a-plain-termin
 ## Requirements
 - Pi coding agent. 
 - For the richer pane experience, either a [Herdr TUI](https://herdr.dev/) pane (version 0.8.2 or newer) or a [Rex App](https://www.superlogical.com/rex/docs/automate/cli) block with
-  `REX_SESSION` and `REX_BLOCK` exported and `rex` reachable on `PATH`.
+  `REX_BLOCK` exported (Rex does this in every block) and `rex` reachable on `PATH`.
 
 ## Install
 
