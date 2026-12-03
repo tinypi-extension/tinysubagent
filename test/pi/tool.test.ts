@@ -703,7 +703,7 @@ test("only classifierModel set keeps the profile list and parameter", () => {
 	assert.ok(JSON.stringify(buildParameters(unrouted)).includes('"profile"'));
 
 	assert.match(buildToolDescription([workerAgent], routed), /Profiles:/);
-	assert.match(buildToolDescription([workerAgent], routed), /choose automatically/);
+	assert.doesNotMatch(buildToolDescription([workerAgent], routed), /choose automatically/);
 	assert.ok(JSON.stringify(buildParameters(routed)).includes('"profile"'));
 });
 

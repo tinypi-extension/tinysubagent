@@ -322,9 +322,6 @@ test("the profile parameter exists whenever profiles are enabled, including with
 
 			if (profile) {
 				assert.ok(description.includes("`light`") && description.includes("`pro`"), `candidate list wrong in case: ${name}`);
-				if (name === "profiles on, routing on") {
-					assert.match(description, /choose automatically/);
-				}
 			} else {
 				assert.doesNotMatch(description, /SystemOne/, `routing hint leaked in case: ${name}`);
 				assert.doesNotMatch(description, /`light`|`pro`/, `candidate leaked in case: ${name}`);

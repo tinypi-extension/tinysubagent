@@ -16,7 +16,6 @@ import type { LaunchMode } from "../children/harness/index.ts";
 import { MAX_PARALLEL_TASKS } from "../children/requests.ts";
 import { CURRENT_PROFILE, type TinysubagentConfig } from "../config/config.ts";
 import { availableProfileNames, profileParamDescription } from "../config/profiles.ts";
-import { routingActive } from "../systemone/route.ts";
 import { type AgentDef } from "../types.ts";
 
 export const MAX_LISTED_AGENTS = 12;
@@ -127,9 +126,6 @@ export function buildToolDescription(
 				.map((name) => `\`${name}\``)
 				.join(", ")}. \`${CURRENT_PROFILE}\` is the default and runs on this session's model and thinking level.`,
 		);
-		if (routingActive(config, mode)) {
-			lines.push("Omit `profile` to choose automatically for each task.");
-		}
 	}
 
 	return lines.join("\n");
