@@ -95,14 +95,8 @@ export const MAX_REPORT_REMINDERS = 2;
 
 /** The nudge itself: a steer, so the model sees why it is being asked again. */
 const REPORT_REMINDER =
-	"Your last turn ended with what looks like a complete result, but you " +
-	"never called `" +
-	REPORT_TOOL_NAME +
-	"`. Call `" +
-	REPORT_TOOL_NAME +
-	"` now with your full result in the `result` argument — that call is " +
-	"what delivers it to the caller and closes this pane. Ending your turn " +
-	"without it sends nothing.";
+	"Have you done? If yes, report via " +
+	REPORT_TOOL_NAME +".";
 
 /**
  * Overridable bits of the child, so tests can answer the one question
