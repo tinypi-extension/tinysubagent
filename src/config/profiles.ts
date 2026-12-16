@@ -56,17 +56,16 @@ export type ProfileResolution =
 	  };
 
 /**
- * The offered profile names: `current` first, then the configured names that can
- * run under `mode`, alphabetically. This is the one list — the routing
- * candidates, the `profile` parameter's prose and the unknown-name error all
- * derive from it, so no call site can offer what this terminal cannot start.
+ * The offered profile names: the configured names that can run under `mode`,
+ * alphabetically. This is the one list — the routing candidates, the `profile`
+ * parameter's prose and the unknown-name error all derive from it, so no call
+ * site can offer what this terminal cannot start.
  *
- * `current` is never filtered: it is this session's own model and thinking, which
- * needs no child process at all.
+ * `current` is not listed: it is the default inherited by omitting `profile`,
+ * not a configured alternative.
  */
 export function availableProfileNames(config: TinysubagentConfig, mode: LaunchMode = "pane"): string[] {
 	return [
-		CURRENT_PROFILE,
 		...Object.keys(config.profiles)
 			.filter((name) => harnessRunsIn(config.profiles[name]!, mode))
 			.sort(),

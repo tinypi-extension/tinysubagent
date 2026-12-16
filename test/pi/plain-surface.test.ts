@@ -67,12 +67,11 @@ const MIXED = configWith({
 const PANE_SNIPPET = "Delegate a task to a subagent running in its own herdr pane";
 const PLAIN_SNIPPET = "Delegate a task to a subagent running as its own headless process";
 
-test("under a pane host the advertised surface promises exactly what it always did", () => {
+test("under a pane host the advertised surface names the pane where it runs", () => {
 	const description = buildToolDescription([worker], MIXED, "pane");
 	assert.match(description, /each running in its own herdr pane/);
-	assert.match(description, /the subagents' panes are closed/);
 	assert.equal(buildPromptSnippet("pane"), PANE_SNIPPET);
-	assert.match(JSON.stringify(buildParameters(MIXED, "pane")), /each with its own pane/);
+	assert.match(JSON.stringify(buildParameters(MIXED, "pane")), /each started as its own process/);
 });
 
 test("in a plain terminal no advertised word claims a pane or narrates a layout", () => {
@@ -80,8 +79,8 @@ test("in a plain terminal no advertised word claims a pane or narrates a layout"
 	assert.doesNotMatch(description, /pane/i);
 	assert.doesNotMatch(description, /herdr/i);
 	assert.match(description, /each running as its own process/);
-	// The delivery contract is unchanged: still one blocking call, still one result.
-	assert.match(description, /returns when every subagent has finished/);
+	// The delivery contract is unchanged: still one call and one result.
+	assert.match(description, /reports come back together in a single result/);
 	assert.equal(buildPromptSnippet("headless"), PLAIN_SNIPPET);
 	// The task array's own description is part of the schema the model reads.
 	const schema = JSON.stringify(buildParameters(MIXED, "headless"));
@@ -89,11 +88,10 @@ test("in a plain terminal no advertised word claims a pane or narrates a layout"
 	assert.match(schema, /each started as its own process|each running as its own process/);
 });
 
-test("the plain-terminal description names the interrupt ending it can actually reach", () => {
+test("the plain-terminal description promises no pane interrupt ending", () => {
 	const description = buildToolDescription([worker], MIXED, "headless");
-	// A headless child cannot be steered, and no pane is closed on its behalf.
 	assert.doesNotMatch(description, /relayed to every live subagent/);
-	assert.match(description, /interrupt/);
+	assert.doesNotMatch(description, /panes are closed/);
 });
 
 // ────────────────────────────────────────────────────────────────────────────

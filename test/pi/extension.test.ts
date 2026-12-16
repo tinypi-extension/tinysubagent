@@ -168,24 +168,20 @@ test("both session hooks are registered, so watchers can be ended on shutdown", 
 	assert.equal(typeof stub.listeners.get("session_shutdown"), "function");
 });
 
-test("the guidelines tell the parent to wait for the result and do nothing else", () => {
+test("the guidelines keep the delegation and complete-brief rules", () => {
 	const stub = stubApi();
 	withEnv(INSIDE, () => {
 		tinysubagent(stub.api as never);
 	});
 	const guidelines = stub.tools[0]?.promptGuidelines ?? [];
 	assert.ok(guidelines.length > 0);
-	// The call blocks until every child reports, so the parent must be told to sit
-	// still rather than fill the wait with unrelated work or a second batch.
 	assert.ok(
-		guidelines.some((line) => /returns when they have all finished/i.test(line) && /nothing else/i.test(line)),
-		`no wait-for-the-result guideline in: ${guidelines.join(" | ")}`,
+		guidelines.some((line) => /Do not delegate something you can finish in one or two tool calls/i.test(line)),
+		`no delegation guideline in: ${guidelines.join(" | ")}`,
 	);
-	// The result is an explicit hand-back now, so the parent must be told the
-	// child reports it rather than told to read the child's last message.
 	assert.ok(
-		guidelines.some((line) => /reports? its result/i.test(line)),
-		`no reported-result guideline in: ${guidelines.join(" | ")}`,
+		guidelines.some((line) => /complete brief/i.test(line)),
+		`no complete-brief guideline in: ${guidelines.join(" | ")}`,
 	);
 });
 
@@ -195,7 +191,7 @@ test("the description advertises the roles found on this machine", () => {
 		tinysubagent(stub.api as never);
 	});
 	const description = stub.tools[0]?.description ?? "";
-	assert.match(description, /Available roles:/);
+	assert.match(description, /Available `agent`:/);
 
 	// Whatever `discoverAgents` finds is what must be advertised — no second,
 	// divergent source of truth.
@@ -318,7 +314,7 @@ test("the profile parameter exists whenever profiles are enabled, including with
 			assert.equal(tasksOfferProfile(tool), profile, `tasks[].profile wrong in case: ${name}`);
 
 			const description = tool.description ?? "";
-			assert.equal(description.includes("Profiles:"), profile, `description wrong in case: ${name}`);
+			assert.equal(description.includes("Available `profile`:"), profile, `description wrong in case: ${name}`);
 
 			if (profile) {
 				assert.ok(description.includes("`light`") && description.includes("`pro`"), `candidate list wrong in case: ${name}`);
@@ -372,7 +368,7 @@ test("with routing on, the key and endpoint appear in no description, schema, or
 		const description = tool.description ?? "";
 		const schema = JSON.stringify(tool.parameters ?? {});
 		// Routing is active, but callers can still explicitly override it.
-		assert.ok(description.includes("Profiles:"), "routing on must advertise profile choices");
+		assert.ok(description.includes("Available `profile`:"), "routing on must advertise profile choices");
 		assert.ok(schema.includes("\"profile\""), "routing on must offer a per-task profile parameter");
 		assert.ok(!description.includes(FAKE_KEY), "the description leaks the key");
 		assert.ok(!description.includes(FAKE_URL), "the description leaks the endpoint");

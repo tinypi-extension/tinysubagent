@@ -79,16 +79,13 @@ export function buildToolDescription(
 		config.canShareContext
 			? `Delegate tasks to subagents, each ${supervisionPhrase(mode)} with its own context window.`
 			: `Delegate tasks to subagents, each ${supervisionPhrase(mode)} with an isolated context window.`,
-		"Calling this tool starts the requested subagent(s) immediately; it does not queue or defer them for later. All requested subagents run concurrently.",
-		"",
-		`This call returns when every subagent has finished, with all their reports in one result. Do nothing else while it runs: you cannot start a second batch until it returns. ${interruptSentence(mode)}`,
 		"",
 		`Provide a \`tasks\` array with one or more subagents (up to ${MAX_PARALLEL_TASKS}). Subagents run concurrently and their reports come back together in a single result. ${taskFields}`,
 		"",
 	];
 
 	// The sharing advice is its own section, ahead of the role list and closed by a
-	// blank line so the paragraph cannot run into the "Available roles" heading.
+	// blank line so the paragraph cannot run into the "Available `agent`" heading.
 	if (config.canShareContext) {
 		lines.push(
 			"Context sharing",
@@ -100,7 +97,7 @@ export function buildToolDescription(
 		);
 	}
 
-	lines.push("Available roles:");
+	lines.push("Available `agent`:");
 	if (agents.length === 0) {
 		lines.push("- (none found)");
 	} else {
@@ -110,7 +107,7 @@ export function buildToolDescription(
 	if (config.enableProfiles) {
 		lines.push(
 			"",
-			`Profiles: ${availableProfileNames(config, mode)
+      "Available `profile`: " + `${availableProfileNames(config, mode)
 				.map((name) => `\`${name}\``)
 				.join(", ")}. \`${CURRENT_PROFILE}\` is the default and runs on this session's model and thinking level.`,
 		);
@@ -131,12 +128,8 @@ const SHARED_BRIEF_GUIDELINE =
 /** The prompt guidelines for this config. Gated for the same reason `profile` is. */
 export function buildPromptGuidelines(config: TinysubagentConfig): string[] {
 	return [
-		"Use subagent to delegate self-contained work that would otherwise flood this context window.",
-		"Calling subagent starts the requested agent(s) immediately; it does not queue work for later.",
 		"Do not delegate something you can finish in one or two tool calls yourself.",
-		"While subagents run, do nothing else: the call returns when they have all finished, and a second batch cannot start until it does. Do not poll, sleep, or start unrelated work.",
 		config.canShareContext ? SHARED_BRIEF_GUIDELINE : BRIEF_GUIDELINE,
-		"The subagent reports its result itself, so state the exact output you want — that text is what comes back.",
 	];
 }
 
@@ -153,10 +146,7 @@ export function buildPromptGuidelines(config: TinysubagentConfig): string[] {
  */
 export function buildParameters(config: TinysubagentConfig, mode: LaunchMode = "pane") {
 	const profileOffered = config.enableProfiles;
-	const tasksDescription =
-		mode === "pane"
-			? `Subagents, each with its own pane. The call returns one result with every report. Maximum ${MAX_PARALLEL_TASKS}.`
-			: `Subagents, each started as its own process. The call returns one result with every report. Maximum ${MAX_PARALLEL_TASKS}.`;
+	const tasksDescription = `Subagents, each started as its own process. Maximum ${MAX_PARALLEL_TASKS}.`;
 	const properties: Record<string, TSchema> = {
 		tasks: Type.Array(
 			Type.Object({

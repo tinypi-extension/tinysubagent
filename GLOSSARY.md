@@ -113,7 +113,7 @@ The built-in profile meaning "match the orchestrator". It cannot be redefined.
 _Avoid_: default, inherit, session
 
 **Enabled profiles**:
-The opt-in that makes named profiles usable. Without it, Current is the only profile offered.
+The opt-in that makes named profiles usable. Without it, every child runs on Current and no named profile is accepted.
 _Avoid_: custom profiles
 
 **Allowlist**:

@@ -662,28 +662,25 @@ test("an explicit profile is announced without the classifier postfix", async ()
 	}
 });
 
-test("tool description says subagents start immediately and the call waits for them", () => {
+test("tool description advertises concurrent batches and the task fields", () => {
 	const config = routingConfig(null);
 	const description = buildToolDescription([workerAgent], config);
-	assert.match(description, /starts the requested subagent\(s\) immediately/);
-	assert.match(description, /does not queue or defer them for later/);
-	assert.match(description, /tasks` array with one or more subagents/);
+	assert.match(description, /Provide a `tasks` array with one or more subagents/);
 	assert.doesNotMatch(description, /Modes: single/);
-	assert.match(description, /All requested subagents run concurrently/);
+	assert.match(description, /Subagents run concurrently/);
 	// With profiles on, the original `profile` advice stays.
 	assert.match(description, /Specify `name` and `profile` per task when needed\./);
-	// The delivery contract the model is told about: one blocking call, one result.
-	assert.match(description, /returns when every subagent has finished/);
+	// The delivery contract the model is told about: one call, one result.
 	assert.match(description, /reports come back together in a single result/);
 });
 
-test("with profiles off the description forbids `profile` and still lists the roles", () => {
+test("with profiles off the description forbids `profile` and still lists the agents", () => {
 	const config: TinysubagentConfig = { ...routingConfig(null), enableProfiles: false };
 	const description = buildToolDescription([workerAgent], config);
 	assert.doesNotMatch(description, /Specify `name` and `profile`/);
 	assert.match(description, /a role name is never a `profile`/);
 	assert.match(description, /profiles are disabled/);
-	assert.match(description, /Available roles:/);
+	assert.match(description, /Available `agent`:/);
 	assert.match(description, /- `worker`/);
 	assert.ok(!JSON.stringify(buildParameters(config)).includes('"profile"'));
 });
@@ -699,10 +696,10 @@ test("only classifierModel set keeps the profile list and parameter", () => {
 	};
 	// Positive control: with no transport, routing is off and the knob survives.
 	const unrouted: TinysubagentConfig = { ...routed, classifier: null };
-	assert.match(buildToolDescription([workerAgent], unrouted), /Profiles:/);
+	assert.match(buildToolDescription([workerAgent], unrouted), /Available `profile`:/);
 	assert.ok(JSON.stringify(buildParameters(unrouted)).includes('"profile"'));
 
-	assert.match(buildToolDescription([workerAgent], routed), /Profiles:/);
+	assert.match(buildToolDescription([workerAgent], routed), /Available `profile`:/);
 	assert.doesNotMatch(buildToolDescription([workerAgent], routed), /choose automatically/);
 	assert.ok(JSON.stringify(buildParameters(routed)).includes('"profile"'));
 });
@@ -752,15 +749,15 @@ test("sharing guidance is advertised only when the knob is offered", () => {
 	assert.match(onDescription, /needs fresh eyes/);
 });
 
-test("sharing advice and the role list are separate sections of the description", () => {
+test("sharing advice and the agent list are separate sections of the description", () => {
 	const on: TinysubagentConfig = { ...routingConfig(null), canShareContext: true };
 	const lines = buildToolDescription([workerAgent], on).split("\n");
 
 	const sharing = lines.indexOf("Context sharing");
-	const roles = lines.indexOf("Available roles:");
-	assert.ok(sharing >= 0 && roles > sharing, "sharing must be its own section before the roles");
-	assert.equal(lines[roles - 1], "", "the sharing section must end with a blank line");
-	assert.match(lines[roles + 1] ?? "", /^- `worker`/, "roles must start directly under their heading");
+	const agents = lines.indexOf("Available `agent`:");
+	assert.ok(sharing >= 0 && agents > sharing, "sharing must be its own section before the agents");
+	assert.equal(lines[agents - 1], "", "the sharing section must end with a blank line");
+	assert.match(lines[agents + 1] ?? "", /^- `worker`/, "agents must start directly under their heading");
 });
 
 test("the prompt stops claiming a subagent cannot see the conversation when sharing is available", () => {

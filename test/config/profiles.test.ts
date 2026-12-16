@@ -46,7 +46,7 @@ test("an unknown profile is rejected and the alternatives listed", () => {
 	assert.equal(r.ok, false);
 	if (r.ok) return;
 	assert.match(r.error, /unknown profile "nope"/);
-	for (const name of ["current", "light", "pro", "modelOnly"]) assert.ok(r.error.includes(name), name);
+	for (const name of ["light", "pro", "modelOnly"]) assert.ok(r.error.includes(name), name);
 });
 
 test("an omitted profile inherits the parent, whether or not profiles are enabled", () => {
@@ -113,9 +113,9 @@ test("the refusal names the config file that was actually loaded", () => {
 	if (!r.ok) assert.match(r.error, /is not true in tinysubagent\.jsonc/);
 });
 
-test("availableProfileNames lists current first, then configured names sorted", () => {
-	assert.deepEqual(availableProfileNames(CONFIGURED), ["current", "light", "modelOnly", "pro"]);
-	assert.deepEqual(availableProfileNames({ enableProfiles: false, profiles: {}, env: {}, systemOne: null, classifier: null, sources: [] }), ["current"]);
+test("availableProfileNames lists configured names sorted", () => {
+	assert.deepEqual(availableProfileNames(CONFIGURED), ["light", "modelOnly", "pro"]);
+	assert.deepEqual(availableProfileNames({ enableProfiles: false, profiles: {}, env: {}, systemOne: null, classifier: null, sources: [] }), []);
 });
 
 test("the profile parameter description enumerates the real options", () => {
@@ -196,15 +196,14 @@ const MIXED_HARNESS = enabled({
 });
 
 test("in a plain terminal the offered profile list drops every profile that cannot run there", () => {
-	assert.deepEqual(availableProfileNames(MIXED_HARNESS, "headless"), ["current", "light"]);
+	assert.deepEqual(availableProfileNames(MIXED_HARNESS, "headless"), ["light"]);
 	// The pane host is unchanged: it is exactly the mode the agy profile runs in.
-	assert.deepEqual(availableProfileNames(MIXED_HARNESS, "pane"), ["current", "gemini", "light"]);
+	assert.deepEqual(availableProfileNames(MIXED_HARNESS, "pane"), ["gemini", "light"]);
 });
 
-test("a plain-terminal list may be just `current`, which is never filtered", () => {
-	// Nothing in `current` needs a pane: it is this session's own model and thinking.
+test("a plain-terminal list can be empty when no configured profile can run there", () => {
 	const onlyAgy = enabled({ gemini: { harness: "agy", model: "gm" } });
-	assert.deepEqual(availableProfileNames(onlyAgy, "headless"), ["current"]);
+	assert.deepEqual(availableProfileNames(onlyAgy, "headless"), []);
 });
 
 test("an explicit request for a profile that cannot run here names the pane host", () => {
