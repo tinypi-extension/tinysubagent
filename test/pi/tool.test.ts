@@ -743,26 +743,24 @@ test("sharing guidance is advertised only when the knob is offered", () => {
 
 	const offDescription = buildToolDescription([workerAgent], off);
 	const onDescription = buildToolDescription([workerAgent], on);
-	assert.doesNotMatch(offDescription, /Share when|Don't share when/);
-	assert.match(onDescription, /Share when/);
-	assert.match(onDescription, /Don't share when/);
-	// The two ends of the guidance: continuing earlier work vs. keeping a review independent.
-	assert.match(onDescription, /continues work you've already done/);
-	assert.match(onDescription, /Your reasoning would anchor it/);
+	assert.doesNotMatch(offDescription, /Context sharing|\*\*Share\*\*|\*\*Don't share\*\*/);
+	assert.match(onDescription, /Context sharing/);
+	assert.match(onDescription, /\*\*Share\*\* when/);
+	assert.match(onDescription, /\*\*Don't share\*\* when/);
+	// The two ends of the guidance: depending on this conversation vs. keeping a review independent.
+	assert.match(onDescription, /depends on this conversation/);
+	assert.match(onDescription, /needs fresh eyes/);
 });
 
 test("sharing advice and the role list are separate sections of the description", () => {
 	const on: TinysubagentConfig = { ...routingConfig(null), canShareContext: true };
 	const lines = buildToolDescription([workerAgent], on).split("\n");
 
-	const sharing = lines.indexOf("Share context:");
+	const sharing = lines.indexOf("Context sharing");
 	const roles = lines.indexOf("Available roles:");
 	assert.ok(sharing >= 0 && roles > sharing, "sharing must be its own section before the roles");
+	assert.equal(lines[roles - 1], "", "the sharing section must end with a blank line");
 	assert.match(lines[roles + 1] ?? "", /^- `worker`/, "roles must start directly under their heading");
-	assert.ok(
-		!lines.slice(roles + 1).some((line) => line.startsWith("- You're unsure")),
-		"a sharing bullet must not fall inside the role list",
-	);
 });
 
 test("the prompt stops claiming a subagent cannot see the conversation when sharing is available", () => {
